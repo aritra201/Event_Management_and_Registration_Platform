@@ -70,5 +70,5 @@ module.exports = {
         address: process.env.MAIL_FROM_ADDRESS,
     },
 
-
+    cloudinaryUrl: process.env.CLOUDINARY_URL,
 };

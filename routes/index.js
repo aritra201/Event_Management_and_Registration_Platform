@@ -3,10 +3,12 @@ const router = express.Router();
 const authRoute = require('./auth.route');
 const userRoute = require('./user.route');
 const organizationRoute = require('./organization.route');
+const uploadRoute = require('./upload.route');
 
 router.use('/auth', authRoute);
 router.use('/user', userRoute);
 router.use('/organization', organizationRoute);
+router.use('/uploads', uploadRoute);
 
 
 module.exports = router
