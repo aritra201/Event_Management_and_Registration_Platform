@@ -1,5 +1,5 @@
-const { body } = require('express-validator');
-const { EVENT_MODE } = require('../../common/constant');
+const { body, param, query } = require('express-validator');
+const { EVENT_MODE, EVENT_STATUS } = require('../../common/constant');
 
 const createEventValidation = [
   body('name')
@@ -27,4 +27,32 @@ const createEventValidation = [
     .withMessage('Invalid event mode'),
 ];
 
-module.exports = { createEventValidation };
+const listEventsQueryValidation = [
+  query('status')
+    .optional()
+    .trim()
+    .isIn(Object.values(EVENT_STATUS))
+    .withMessage('Invalid status filter'),
+
+  query('q').optional().trim().isLength({ max: 255 }),
+
+  query('when')
+    .optional()
+    .trim()
+    .isIn(['upcoming', 'past'])
+    .withMessage('when must be upcoming or past'),
+
+  query('page').optional().isInt({ min: 1 }).toInt(),
+
+  query('limit').optional().isInt({ min: 1, max: 100 }).toInt(),
+];
+
+const eventIdParamValidation = [
+  param('eventId').isInt({ min: 1 }).withMessage('Invalid event id'),
+];
+
+module.exports = {
+  createEventValidation,
+  listEventsQueryValidation,
+  eventIdParamValidation,
+};

@@ -10,4 +10,22 @@ async function createEvent(req, res) {
   }
 }
 
-module.exports = { createEvent };
+async function listEvents(req, res) {
+  try {
+    const result = await eventService.listEvents(req);
+    return success.paginated(res, result.data, result.pagination, result.message);
+  } catch (err) {
+    return error.internal(res, 'Failed to list events', err);
+  }
+}
+
+async function getEventById(req, res) {
+  try {
+    const result = await eventService.getEventById(req);
+    return success.ok(res, result.message, result.data);
+  } catch (err) {
+    return error.internal(res, 'Failed to retrieve event', err);
+  }
+}
+
+module.exports = { createEvent, listEvents, getEventById };

@@ -1,6 +1,11 @@
+const { Op } = require('sequelize');
 const { events } = require('../model/init-models');
 const { EVENT_STATUS } = require('../common/constant');
 const { generateUniqueSlug } = require('../utils/slug');
+
+function escapeIlike(term) {
+  return term.replace(/\\/g, '\\\\').replace(/%/g, '\\%').replace(/_/g, '\\_');
+}
 
 function serializeEvent(event) {
   const data = event.toJSON();
@@ -52,4 +57,54 @@ async function createEvent(req) {
   };
 }
 
-module.exports = { createEvent, serializeEvent };
+async function listEvents(req) {
+  const page = req.query.page || 1;
+  const limit = req.query.limit || 20;
+  const offset = (page - 1) * limit;
+
+  const where = { organization_id: req.org.id };
+
+  if (req.query.status) {
+    where.status = req.query.status;
+  }
+
+  if (req.query.q) {
+    where.name = { [Op.iLike]: `%${escapeIlike(req.query.q.trim())}%` };
+  }
+
+  const today = new Date().toISOString().slice(0, 10);
+  if (req.query.when === 'upcoming') {
+    where.start_date = { [Op.gte]: today };
+  } else if (req.query.when === 'past') {
+    where.end_date = { [Op.lt]: today };
+  }
+
+  const { rows, count } = await events.findAndCountAll({
+    where,
+    order: [['createdAt', 'DESC']],
+    limit,
+    offset,
+  });
+
+  return {
+    success: true,
+    message: 'Events retrieved successfully',
+    data: rows.map(serializeEvent),
+    pagination: {
+      page,
+      limit,
+      total: count,
+      totalPages: Math.ceil(count / limit) || 0,
+    },
+  };
+}
+
+async function getEventById(req) {
+  return {
+    success: true,
+    message: 'Event retrieved successfully',
+    data: serializeEvent(req.event),
+  };
+}
+
+module.exports = { createEvent, listEvents, getEventById, serializeEvent };
