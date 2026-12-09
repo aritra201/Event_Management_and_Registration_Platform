@@ -1,5 +1,5 @@
 const path = require('path');
-require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
+require('dotenv').config({ path: path.join(__dirname, '..', '..', '.env') });
 
 const port = process.env.PORT || 3005;
 
@@ -29,7 +29,6 @@ module.exports = {
         JWT_ACCESS_EXPIRY: process.env.JWT_ACCESS_EXPIRY,
         JWT_REFRESH_EXPIRY: process.env.JWT_REFRESH_EXPIRY,
         GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,
-        BYPASS_SECRET: process.env.BYPASS_SECRET,
     },
 
     redisConfig: {

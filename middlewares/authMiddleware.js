@@ -5,20 +5,6 @@ const refreshTokenService = require("../services/refreshToken.service");
 
 const authMiddleware = async (req, res, next) => {
   try {
-    const bypassKey =
-      req.query.bypass_key ||
-      req.headers["x-bypass-key"] ||
-      req.body?.bypass_key;
-
-    if (bypassKey && authConfig.BYPASS_SECRET && bypassKey === authConfig.BYPASS_SECRET) {
-      req.user = {
-        userId: 'bypass-user-id',
-        email: 'test@bypass.com',
-        isBypass: true,
-      };
-      return next();
-    }
-
     const token = req.headers.authorization?.split(" ")[1];
 
     if (!token) {

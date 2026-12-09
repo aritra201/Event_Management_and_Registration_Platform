@@ -17,7 +17,26 @@ const loginValidation = [
     .withMessage('Password must be at least 6 characters long')
 ];
 
+const passwordRules = (field = 'password') =>
+  body(field)
+    .trim()
+    .notEmpty()
+    .withMessage('Password is required')
+    .isLength({ min: 8 })
+    .withMessage('Password must be at least 8 characters long')
+    .matches(/[A-Za-z]/)
+    .withMessage('Password must contain at least one letter')
+    .matches(/\d/)
+    .withMessage('Password must contain at least one number');
+
 const registerValidation = [
+  body('organization_name')
+    .trim()
+    .notEmpty()
+    .withMessage('Organization name is required')
+    .isLength({ min: 2, max: 255 })
+    .withMessage('Organization name must be between 2 and 255 characters'),
+
   body('email')
     .trim()
     .notEmpty()
@@ -26,30 +45,20 @@ const registerValidation = [
     .withMessage('Please provide a valid email address')
     .normalizeEmail(),
 
-  body('password')
+  body('phone')
     .trim()
     .notEmpty()
-    .withMessage('Password is required')
-    .isLength({ min: 6 })
-    .withMessage('Password must be at least 6 characters long'),
+    .withMessage('Phone is required')
+    .matches(/^[+]?[0-9\s-]{7,15}$/)
+    .withMessage('Please provide a valid phone number'),
 
-  body('first_name')
-    .trim()
-    .notEmpty()
-    .withMessage('First name is required')
-    .isLength({ min: 2, max: 50 })
-    .withMessage('First name must be between 2 and 50 characters')
-    .matches(/^[a-zA-Z\s]+$/)
-    .withMessage('First name can only contain letters and spaces'),
+  passwordRules('password'),
 
-  body('last_name')
+  body('description')
+    .optional({ values: 'falsy' })
     .trim()
-    .notEmpty()
-    .withMessage('Last name is required')
-    .isLength({ min: 2, max: 50 })
-    .withMessage('Last name must be between 2 and 50 characters')
-    .matches(/^[a-zA-Z\s]+$/)
-    .withMessage('Last name can only contain letters and spaces')
+    .isLength({ max: 2000 })
+    .withMessage('Description must be at most 2000 characters'),
 ];
 
 const changePasswordValidation = [
