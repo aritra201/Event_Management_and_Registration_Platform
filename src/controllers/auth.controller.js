@@ -140,6 +140,9 @@ const forgotPassword = async (req, res) => {
     if (err.statusCode === 404) {
       return error.notFound(res, err.message);
     }
+    if (err.statusCode === 503) {
+      return error.serviceUnavailable(res, err.message);
+    }
     return error.internal(res, "Forgot password failed", err);
   }
 };

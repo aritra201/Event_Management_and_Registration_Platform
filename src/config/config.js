@@ -3,6 +3,18 @@ require('dotenv').config({ path: path.join(__dirname, '..', '..', '.env') });
 
 const port = process.env.PORT || 3005;
 
+function stripEnvQuotes(value) {
+    if (value == null || value === '') return value;
+    const trimmed = String(value).trim();
+    if (
+        (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+        (trimmed.startsWith("'") && trimmed.endsWith("'"))
+    ) {
+        return trimmed.slice(1, -1);
+    }
+    return trimmed;
+}
+
 module.exports = {
     port,
     frontendUrl: process.env.FRONTEND_URL,
@@ -58,16 +70,16 @@ module.exports = {
 
     nodemailerConfig: {
         host: process.env.MAIL_HOST,
-        port: process.env.MAIL_PORT,
+        port: Number(process.env.MAIL_PORT) || 587,
         secure: process.env.MAIL_SECURE === 'true',
         auth: {
-            user: process.env.MAIL_USERNAME,
-            pass: process.env.MAIL_PASSWORD,
+            user: stripEnvQuotes(process.env.MAIL_USERNAME),
+            pass: stripEnvQuotes(process.env.MAIL_PASSWORD),
         },
     },
     mailFrom: {
-        name: process.env.MAIL_FROM_NAME,
-        address: process.env.MAIL_FROM_ADDRESS,
+        name: stripEnvQuotes(process.env.MAIL_FROM_NAME) || 'Event Platform',
+        address: stripEnvQuotes(process.env.MAIL_FROM_ADDRESS),
     },
 
     cloudinaryUrl: process.env.CLOUDINARY_URL,

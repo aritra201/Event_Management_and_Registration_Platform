@@ -7,6 +7,7 @@ const { frontendUrl, node_env } = require('../config/config');
 const { users, organizations, registration_otps } = require('../model/init-models');
 const constants = require('../common/constant');
 const registartionOtpHelper = require('../utils/registartionOtpHelper');
+const mailService = require('./mail.service');
 
 async function login(email, password, req = null) {
   try {
@@ -337,8 +338,12 @@ async function resendRegistrationOtp({ email }) {
     attempts: 0,
   });
 
+  await mailService.sendAuthEmailSafely(() =>
+    mailService.sendRegistrationVerificationEmail(normalizedEmail, plainOtp)
+  );
+
   const responseData = { email: normalizedEmail };
-  if (node_env !== 'production') {
+  if (node_env !== 'production' && !mailService.isMailConfigured()) {
     responseData.otp = plainOtp;
   }
 
@@ -459,12 +464,19 @@ const forgotPassword = async (req) => {
     const resetToken = authHelper.generatePasswordResetToken(userEmail.id, normalizedEmail);
     const resetURL = `${frontendUrl}/reset-password?token=${encodeURIComponent(resetToken)}&email=${encodeURIComponent(normalizedEmail)}`;
 
+    await mailService.sendAuthEmailSafely(() =>
+      mailService.sendPasswordResetEmail(normalizedEmail, {
+        otp: plainOtp,
+        resetUrl: resetURL,
+      })
+    );
+
     const responseObj = {
       message: 'Check your email for a link or verification code to reset your password.',
       email: normalizedEmail,
     };
 
-    if (node_env !== 'production') {
+    if (node_env !== 'production' && !mailService.isMailConfigured()) {
       responseObj.reset_link = resetURL;
       responseObj.token = resetToken;
       responseObj.otp = plainOtp;
@@ -597,9 +609,20 @@ async function resendForgotPasswordOtp({ email }) {
     attempts: 0,
   });
 
+  const resetToken = authHelper.generatePasswordResetToken(user.id, normalizedEmail);
+  const resetURL = `${frontendUrl}/reset-password?token=${encodeURIComponent(resetToken)}&email=${encodeURIComponent(normalizedEmail)}`;
+
+  await mailService.sendAuthEmailSafely(() =>
+    mailService.sendPasswordResetEmail(normalizedEmail, {
+      otp: plainOtp,
+      resetUrl: resetURL,
+    })
+  );
+
   const responseData = { email: normalizedEmail };
-  if (node_env !== 'production') {
+  if (node_env !== 'production' && !mailService.isMailConfigured()) {
     responseData.otp = plainOtp;
+    responseData.reset_link = resetURL;
   }
 
   return {
