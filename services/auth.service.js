@@ -4,7 +4,7 @@ const googleTokenVerifier = require('../utils/googleTokenVerifier');
 const authHelper = require('../utils/authHelper');
 const passwordHelper = require('../utils/password');
 const { frontendUrl, node_env } = require('../config/config');
-const { users, registration_otps } = require('../model/init-models');
+const { users, organizations, registration_otps } = require('../model/init-models');
 const constants = require('../common/constant');
 const registartionOtpHelper = require('../utils/registartionOtpHelper');
 
@@ -160,10 +160,19 @@ async function googleAuth({ id_token: idToken }, req = null) {
   }
 }
 
-async function register(user) {
+async function register(payload) {
   try {
-    const { email, password, first_name, last_name } = user;
+    const {
+      organization_name: organizationName,
+      email,
+      phone,
+      password,
+      description,
+      logo_url: logoUrl,
+    } = payload;
+
     const normalizedEmail = email.toLowerCase().trim();
+    const trimmedPhone = phone.trim();
 
     const existingUser = await users.findOne({
       where: { email: normalizedEmail },
@@ -173,7 +182,7 @@ async function register(user) {
       if (googleTokenVerifier.isGoogleOnlyUser(existingUser)) {
         throw googleTokenVerifier.googleOnlyAccountError();
       }
-      const err = new Error("User email already exists");
+      const err = new Error('User email already exists');
       err.statusCode = 409;
       throw err;
     }
@@ -183,55 +192,46 @@ async function register(user) {
     try {
       const newUser = await users.create(
         {
-          first_name,
-          last_name,
           email: normalizedEmail,
+          phone: trimmedPhone,
           password_hash: await passwordHelper.hashPassword(password),
-          status: constants.USER_STATUS.NOT_VERIFIED,
+          status: constants.USER_STATUS.ACTIVE,
+          role_id: constants.ROLE.ORG,
         },
         { transaction }
       );
 
-      const plainOtp = registartionOtpHelper.generateRegistrationOtp();
-      const expiresAt = new Date();
-      expiresAt.setMinutes(expiresAt.getMinutes() + constants.REGISTRATION_OTP_EXPIRY_MINUTES);
-
-      await registration_otps.create(
+      const org = await organizations.create(
         {
           user_id: newUser.id,
-          email: normalizedEmail,
-          otp_hash: registartionOtpHelper.hashRegistrationOtp(plainOtp),
-          purpose: constants.OTP_PURPOSE.REGISTRATION,
-          expires_at: expiresAt,
-          attempts: 0,
+          name: organizationName.trim(),
+          description: description?.trim() || null,
+          phone: trimmedPhone,
+          logo_url: logoUrl || null,
+          status: constants.ORG_STATUS.ACTIVE,
         },
         { transaction }
       );
 
       await transaction.commit();
 
-      const responseData = {
-        userId: newUser.id,
-        email: normalizedEmail,
-      };
-
-      if (node_env !== 'production') {
-        responseData.otp = plainOtp;
-      }
-
       return {
         success: true,
-        message:
-          'Registration successful. Please check your email for a verification code to activate your account.',
-        data: responseData,
+        message: 'Organization registered successfully. You can log in now.',
+        data: {
+          userId: newUser.id,
+          organizationId: org.id,
+          email: normalizedEmail,
+          organizationName: org.name,
+        },
       };
     } catch (error) {
       await transaction.rollback();
       throw error;
     }
   } catch (error) {
-    if (error.name === "SequelizeDatabaseError") {
-      const err = new Error("Database error during registration");
+    if (error.name === 'SequelizeDatabaseError') {
+      const err = new Error('Database error during registration');
       err.statusCode = 500;
       throw err;
     }

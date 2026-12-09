@@ -59,6 +59,12 @@ const registerValidation = [
     .trim()
     .isLength({ max: 2000 })
     .withMessage('Description must be at most 2000 characters'),
+
+  body('logo_url')
+    .optional({ values: 'falsy' })
+    .trim()
+    .isURL()
+    .withMessage('Logo URL must be valid'),
 ];
 
 const changePasswordValidation = [

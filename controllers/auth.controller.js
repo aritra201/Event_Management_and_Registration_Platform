@@ -48,7 +48,7 @@ const googleAuth = async (req, res) => {
 const register = async (req, res) => {
   try {
     const result = await authService.register(req.body);
-    return success.ok(res, result.message, result.data);
+    return success.created(res, result.message, result.data);
   } catch (err) {
     if (err.statusCode === 400) {
       return error.badRequest(res, err.message);
