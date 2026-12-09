@@ -1,6 +1,9 @@
 const nodemailer = require('nodemailer');
 const { nodemailerConfig, mailFrom, node_env } = require('../config/config');
-const { REGISTRATION_OTP_EXPIRY_MINUTES } = require('../common/constant');
+const {
+  registrationVerificationEmail,
+  passwordResetEmail,
+} = require('../templates/email/authEmailTemplates');
 
 let transporter;
 
@@ -64,50 +67,15 @@ async function sendMail({ to, subject, text, html }) {
 }
 
 async function sendRegistrationVerificationEmail(to, otp) {
-  const subject = 'Verify your Event Platform account';
-  const text =
-    `Your verification code is: ${otp}\n\n` +
-    `It expires in ${REGISTRATION_OTP_EXPIRY_MINUTES} minutes.\n\n` +
-    `If you did not create an account, you can ignore this email.`;
-
-  const html = `
-    <p>Your verification code is:</p>
-    <p style="font-size:24px;font-weight:bold;letter-spacing:4px">${otp}</p>
-    <p>This code expires in <strong>${REGISTRATION_OTP_EXPIRY_MINUTES} minutes</strong>.</p>
-    <p>If you did not create an account, you can ignore this email.</p>
-  `;
-
-  return sendMail({ to, subject, text, html });
+  const template = registrationVerificationEmail(otp);
+  return sendMail({ to, ...template });
 }
 
 async function sendPasswordResetEmail(to, { otp, resetUrl }) {
-  const subject = 'Reset your Event Platform password';
-  const text =
-    `You requested a password reset.\n\n` +
-    `Verification code: ${otp}\n` +
-    `Expires in ${REGISTRATION_OTP_EXPIRY_MINUTES} minutes.\n\n` +
-    (resetUrl ? `Or reset using this link:\n${resetUrl}\n\n` : '') +
-    `If you did not request this, ignore this email.`;
-
-  const html = `
-    <p>You requested a password reset.</p>
-    <p>Verification code:</p>
-    <p style="font-size:24px;font-weight:bold;letter-spacing:4px">${otp}</p>
-    <p>Expires in <strong>${REGISTRATION_OTP_EXPIRY_MINUTES} minutes</strong>.</p>
-    ${
-      resetUrl
-        ? `<p><a href="${resetUrl}">Click here to reset your password</a></p>`
-        : ''
-    }
-    <p>If you did not request this, ignore this email.</p>
-  `;
-
-  return sendMail({ to, subject, text, html });
+  const template = passwordResetEmail({ otp, resetUrl });
+  return sendMail({ to, ...template });
 }
 
-/**
- * Sends auth email; in development skips throw if SMTP missing (caller may return otp in API).
- */
 async function sendAuthEmailSafely(sendFn) {
   if (!isMailConfigured()) {
     if (node_env !== 'production') {
