@@ -9,6 +9,17 @@ const ROLE = { ORG: 1, ADMIN: 2 };
 
 const ORG_STATUS = { ACTIVE: 'active', INACTIVE: 'inactive' };
 
+const EVENT_STATUS = {
+  DRAFT: 'draft',
+  PUBLISHED: 'published',
+  UNPUBLISHED: 'unpublished',
+  CLOSED: 'closed',
+  CANCELLED: 'cancelled',
+  TAKEN_DOWN: 'taken_down',
+};
+
+const EVENT_MODE = { ONLINE: 'online', OFFLINE: 'offline', HYBRID: 'hybrid' };
+
 const OTP_PURPOSE = {
   REGISTRATION: 'registration',
   PASSWORD_RESET: 'password_reset',
@@ -22,6 +33,8 @@ module.exports = {
   USER_STATUS,
   ROLE,
   ORG_STATUS,
+  EVENT_STATUS,
+  EVENT_MODE,
   OTP_PURPOSE,
   REGISTRATION_OTP_EXPIRY_MINUTES,
   REGISTRATION_OTP_MAX_ATTEMPTS,
