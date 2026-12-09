@@ -1,4 +1,5 @@
 const { body } = require('express-validator');
+const { countryCodeRule, localPhoneRule } = require('./phone.dto');
 
 const updateOrganizationValidation = [
   body('name')
@@ -15,13 +16,8 @@ const updateOrganizationValidation = [
     .isLength({ max: 2000 })
     .withMessage('Description must be at most 2000 characters'),
 
-  body('phone')
-    .optional()
-    .trim()
-    .notEmpty()
-    .withMessage('Phone cannot be empty')
-    .matches(/^[+]?[0-9\s-]{7,15}$/)
-    .withMessage('Please provide a valid phone number'),
+  countryCodeRule('country_code', { required: false }),
+  localPhoneRule('phone', { required: false }),
 
   body('logo_url')
     .optional({ values: 'null' })

@@ -1,4 +1,5 @@
 const { users } = require('../model/init-models');
+const { normalizeCountryCode } = require('../model/dto/phone.dto');
 
 function buildProfileData(org, user) {
   const orgData = org.toJSON();
@@ -9,6 +10,7 @@ function buildProfileData(org, user) {
       id: orgData.id,
       name: orgData.name,
       description: orgData.description,
+      country_code: orgData.country_code,
       phone: orgData.phone,
       logo_url: orgData.logo_url,
       status: orgData.status,
@@ -18,6 +20,7 @@ function buildProfileData(org, user) {
     user: {
       id: userPublic.id,
       email: userPublic.email,
+      country_code: userPublic.country_code,
       phone: userPublic.phone,
       status: userPublic.status,
       role_id: userPublic.role_id,
@@ -44,11 +47,12 @@ async function getMe(req) {
 async function updateMe(req) {
   const userId = req.user?.userId;
   const org = req.org;
-  const { name, description, phone, logo_url: logoUrl } = req.body;
+  const { name, description, country_code: countryCode, phone, logo_url: logoUrl } = req.body;
 
   const orgUpdates = {};
   if (name !== undefined) orgUpdates.name = name.trim();
   if (description !== undefined) orgUpdates.description = description?.trim() || null;
+  if (countryCode !== undefined) orgUpdates.country_code = normalizeCountryCode(countryCode);
   if (phone !== undefined) orgUpdates.phone = phone.trim();
   if (logoUrl !== undefined) orgUpdates.logo_url = logoUrl || null;
 
@@ -62,11 +66,11 @@ async function updateMe(req) {
   try {
     await org.update(orgUpdates, { transaction });
 
-    if (orgUpdates.phone !== undefined) {
-      await users.update(
-        { phone: orgUpdates.phone },
-        { where: { id: userId }, transaction }
-      );
+    const userPatch = {};
+    if (orgUpdates.phone !== undefined) userPatch.phone = orgUpdates.phone;
+    if (orgUpdates.country_code !== undefined) userPatch.country_code = orgUpdates.country_code;
+    if (Object.keys(userPatch).length) {
+      await users.update(userPatch, { where: { id: userId }, transaction });
     }
 
     await transaction.commit();

@@ -26,6 +26,7 @@ const getUserProfile = async (req) => {
       first_name: userData.first_name,
       last_name: userData.last_name,
       email: userData.email,
+      country_code: userData.country_code,
       phone: userData.phone,
       status: userData.status,
       updated_at: userData.updatedAt ?? userData.updated_at,

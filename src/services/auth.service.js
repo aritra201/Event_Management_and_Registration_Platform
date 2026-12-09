@@ -8,6 +8,7 @@ const { users, organizations, registration_otps } = require('../model/init-model
 const constants = require('../common/constant');
 const registartionOtpHelper = require('../utils/registartionOtpHelper');
 const mailService = require('./mail.service');
+const { normalizeCountryCode } = require('../model/dto/phone.dto');
 
 async function login(email, password, req = null) {
   try {
@@ -166,6 +167,7 @@ async function register(payload) {
     const {
       organization_name: organizationName,
       email,
+      country_code: countryCode,
       phone,
       password,
       description,
@@ -173,6 +175,7 @@ async function register(payload) {
     } = payload;
 
     const normalizedEmail = email.toLowerCase().trim();
+    const normalizedCountryCode = normalizeCountryCode(countryCode);
     const trimmedPhone = phone.trim();
 
     const existingUser = await users.findOne({
@@ -188,25 +191,33 @@ async function register(payload) {
       throw err;
     }
 
+    const plainOtp = registartionOtpHelper.generateRegistrationOtp();
+    const expiresAt = new Date();
+    expiresAt.setMinutes(expiresAt.getMinutes() + constants.REGISTRATION_OTP_EXPIRY_MINUTES);
+
     const transaction = await users.sequelize.transaction();
+    let newUser;
+    let org;
 
     try {
-      const newUser = await users.create(
+      newUser = await users.create(
         {
           email: normalizedEmail,
+          country_code: normalizedCountryCode,
           phone: trimmedPhone,
           password_hash: await passwordHelper.hashPassword(password),
-          status: constants.USER_STATUS.ACTIVE,
+          status: constants.USER_STATUS.NOT_VERIFIED,
           role_id: constants.ROLE.ORG,
         },
         { transaction }
       );
 
-      const org = await organizations.create(
+      org = await organizations.create(
         {
           user_id: newUser.id,
           name: organizationName.trim(),
           description: description?.trim() || null,
+          country_code: normalizedCountryCode,
           phone: trimmedPhone,
           logo_url: logoUrl || null,
           status: constants.ORG_STATUS.ACTIVE,
@@ -214,22 +225,45 @@ async function register(payload) {
         { transaction }
       );
 
-      await transaction.commit();
-
-      return {
-        success: true,
-        message: 'Organization registered successfully. You can log in now.',
-        data: {
-          userId: newUser.id,
-          organizationId: org.id,
+      await registration_otps.create(
+        {
+          user_id: newUser.id,
           email: normalizedEmail,
-          organizationName: org.name,
+          otp_hash: registartionOtpHelper.hashRegistrationOtp(plainOtp),
+          purpose: constants.OTP_PURPOSE.REGISTRATION,
+          expires_at: expiresAt,
+          attempts: 0,
         },
-      };
+        { transaction }
+      );
+
+      await transaction.commit();
     } catch (error) {
       await transaction.rollback();
       throw error;
     }
+
+    await mailService.sendAuthEmailSafely(() =>
+      mailService.sendRegistrationVerificationEmail(normalizedEmail, plainOtp)
+    );
+
+    const responseData = {
+      userId: newUser.id,
+      organizationId: org.id,
+      email: normalizedEmail,
+      organizationName: org.name,
+    };
+
+    if (node_env !== 'production' && !mailService.isMailConfigured()) {
+      responseData.otp = plainOtp;
+    }
+
+    return {
+      success: true,
+      message:
+        'Organization registered. Please check your email for a verification code before logging in.',
+      data: responseData,
+    };
   } catch (error) {
     if (error.name === 'SequelizeDatabaseError') {
       const err = new Error('Database error during registration');

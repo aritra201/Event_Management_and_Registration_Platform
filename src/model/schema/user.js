@@ -16,6 +16,10 @@ module.exports = function (sequelize, DataTypes) {
         type: DataTypes.STRING(255),
         allowNull: true,
       },
+      country_code: {
+        type: DataTypes.STRING(8),
+        allowNull: true,
+      },
       phone: {
         type: DataTypes.TEXT,
         allowNull: true,

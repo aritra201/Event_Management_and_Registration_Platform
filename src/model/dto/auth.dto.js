@@ -1,4 +1,5 @@
 const { body } = require('express-validator');
+const { countryCodeRule, localPhoneRule } = require('./phone.dto');
 
 const loginValidation = [
   body('email')
@@ -45,12 +46,8 @@ const registerValidation = [
     .withMessage('Please provide a valid email address')
     .normalizeEmail(),
 
-  body('phone')
-    .trim()
-    .notEmpty()
-    .withMessage('Phone is required')
-    .matches(/^[+]?[0-9\s-]{7,15}$/)
-    .withMessage('Please provide a valid phone number'),
+  countryCodeRule('country_code', { required: true }),
+  localPhoneRule('phone', { required: true }),
 
   passwordRules('password'),
 

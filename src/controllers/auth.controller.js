@@ -56,6 +56,9 @@ const register = async (req, res) => {
     if (err.statusCode === 409) {
       return error.conflict(res, err.message);
     }
+    if (err.statusCode === 503) {
+      return error.serviceUnavailable(res, err.message);
+    }
     return error.internal(res, "Registration failed", err);
   }
 };
