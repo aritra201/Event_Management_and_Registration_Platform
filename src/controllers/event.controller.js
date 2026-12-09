@@ -28,4 +28,25 @@ async function getEventById(req, res) {
   }
 }
 
-module.exports = { createEvent, listEvents, getEventById };
+async function updateEvent(req, res) {
+  try {
+    const result = await eventService.updateEvent(req);
+    return success.ok(res, result.message, result.data);
+  } catch (err) {
+    if (err.statusCode === 400) {
+      return error.badRequest(res, err.message);
+    }
+    return error.internal(res, 'Failed to update event', err);
+  }
+}
+
+async function deleteEvent(req, res) {
+  try {
+    const result = await eventService.deleteEvent(req);
+    return success.ok(res, result.message, result.data);
+  } catch (err) {
+    return error.internal(res, 'Failed to delete event', err);
+  }
+}
+
+module.exports = { createEvent, listEvents, getEventById, updateEvent, deleteEvent };

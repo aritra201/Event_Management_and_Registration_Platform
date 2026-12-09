@@ -20,6 +20,19 @@ const EVENT_STATUS = {
 
 const EVENT_MODE = { ONLINE: 'online', OFFLINE: 'offline', HYBRID: 'hybrid' };
 
+const SECTION_TYPE = [
+  'about',
+  'schedule',
+  'speakers',
+  'sponsors',
+  'venue',
+  'faqs',
+  'contact',
+  'custom',
+];
+
+const LANDING_TEMPLATES = ['classic', 'modern'];
+
 const OTP_PURPOSE = {
   REGISTRATION: 'registration',
   PASSWORD_RESET: 'password_reset',
@@ -35,6 +48,8 @@ module.exports = {
   ORG_STATUS,
   EVENT_STATUS,
   EVENT_MODE,
+  SECTION_TYPE,
+  LANDING_TEMPLATES,
   OTP_PURPOSE,
   REGISTRATION_OTP_EXPIRY_MINUTES,
   REGISTRATION_OTP_MAX_ATTEMPTS,
