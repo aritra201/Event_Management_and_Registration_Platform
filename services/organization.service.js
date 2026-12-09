@@ -1,9 +1,32 @@
 const { users } = require('../model/init-models');
 
+function buildProfileData(org, user) {
+  const orgData = org.toJSON();
+  const { password_hash, attributes, ...userPublic } = user.toJSON();
+
+  return {
+    organization: {
+      id: orgData.id,
+      name: orgData.name,
+      description: orgData.description,
+      phone: orgData.phone,
+      logo_url: orgData.logo_url,
+      status: orgData.status,
+      created_at: orgData.createdAt,
+      updated_at: orgData.updatedAt,
+    },
+    user: {
+      id: userPublic.id,
+      email: userPublic.email,
+      phone: userPublic.phone,
+      status: userPublic.status,
+      role_id: userPublic.role_id,
+    },
+  };
+}
+
 async function getMe(req) {
   const userId = req.user?.userId;
-  const org = req.org;
-
   const user = await users.findByPk(userId);
   if (!user) {
     const err = new Error('User not found');
@@ -11,32 +34,55 @@ async function getMe(req) {
     throw err;
   }
 
-  const orgData = org.toJSON();
-  const { password_hash, attributes, ...userPublic } = user.toJSON();
-
   return {
     success: true,
     message: 'Organization profile retrieved successfully',
-    data: {
-      organization: {
-        id: orgData.id,
-        name: orgData.name,
-        description: orgData.description,
-        phone: orgData.phone,
-        logo_url: orgData.logo_url,
-        status: orgData.status,
-        created_at: orgData.createdAt,
-        updated_at: orgData.updatedAt,
-      },
-      user: {
-        id: userPublic.id,
-        email: userPublic.email,
-        phone: userPublic.phone,
-        status: userPublic.status,
-        role_id: userPublic.role_id,
-      },
-    },
+    data: buildProfileData(req.org, user),
   };
 }
 
-module.exports = { getMe };
+async function updateMe(req) {
+  const userId = req.user?.userId;
+  const org = req.org;
+  const { name, description, phone, logo_url: logoUrl } = req.body;
+
+  const orgUpdates = {};
+  if (name !== undefined) orgUpdates.name = name.trim();
+  if (description !== undefined) orgUpdates.description = description?.trim() || null;
+  if (phone !== undefined) orgUpdates.phone = phone.trim();
+  if (logoUrl !== undefined) orgUpdates.logo_url = logoUrl || null;
+
+  if (Object.keys(orgUpdates).length === 0) {
+    const err = new Error('At least one field is required to update');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const transaction = await users.sequelize.transaction();
+  try {
+    await org.update(orgUpdates, { transaction });
+
+    if (orgUpdates.phone !== undefined) {
+      await users.update(
+        { phone: orgUpdates.phone },
+        { where: { id: userId }, transaction }
+      );
+    }
+
+    await transaction.commit();
+  } catch (error) {
+    await transaction.rollback();
+    throw error;
+  }
+
+  await org.reload();
+  const user = await users.findByPk(userId);
+
+  return {
+    success: true,
+    message: 'Organization profile updated successfully',
+    data: buildProfileData(org, user),
+  };
+}
+
+module.exports = { getMe, updateMe };
