@@ -3,10 +3,12 @@ const eventController = require('../controllers/event.controller');
 const landingPageController = require('../controllers/landingPage.controller');
 const formFieldController = require('../controllers/formField.controller');
 const ticketCategoryController = require('../controllers/ticketCategory.controller');
+const orgRegistrationController = require('../controllers/orgRegistration.controller');
 const eventDto = require('../model/dto/event.dto');
 const landingPageDto = require('../model/dto/landingPage.dto');
 const formFieldDto = require('../model/dto/formField.dto');
 const ticketCategoryDto = require('../model/dto/ticketCategory.dto');
+const registrationDto = require('../model/dto/registration.dto');
 const { authMiddleware } = require('../middlewares/authMiddleware');
 const { loadOrganization } = require('../middlewares/loadOrganization');
 const { ownsEvent } = require('../middlewares/ownsEvent');
@@ -146,6 +148,40 @@ router.delete(
   ticketCategoryDto.categoryIdParamValidation,
   validateRequest,
   ticketCategoryController.deleteCategory
+);
+
+router.get('/:eventId/stats', ...eventIdChain, eventController.getEventStats);
+
+router.get(
+  '/:eventId/registrations/export',
+  ...eventIdChain,
+  registrationDto.listRegistrationsQueryValidation,
+  validateRequest,
+  orgRegistrationController.exportRegistrations
+);
+
+router.get(
+  '/:eventId/registrations',
+  ...eventIdChain,
+  registrationDto.listRegistrationsQueryValidation,
+  validateRequest,
+  orgRegistrationController.listRegistrations
+);
+
+router.get(
+  '/:eventId/registrations/:registrationId',
+  ...eventIdChain,
+  registrationDto.registrationIdParamValidation,
+  validateRequest,
+  orgRegistrationController.getRegistration
+);
+
+router.patch(
+  '/:eventId/registrations/:registrationId/cancel',
+  ...eventIdChain,
+  registrationDto.registrationIdParamValidation,
+  validateRequest,
+  orgRegistrationController.cancelRegistration
 );
 
 router.get('/:eventId/preview', ...eventIdChain, eventController.previewEvent);

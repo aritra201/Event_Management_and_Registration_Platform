@@ -104,6 +104,15 @@ async function cancelEvent(req, res) {
   }
 }
 
+async function getEventStats(req, res) {
+  try {
+    const result = await eventService.getEventStats(req);
+    return success.ok(res, result.message, result.data);
+  } catch (err) {
+    return error.internal(res, 'Failed to load event stats', err);
+  }
+}
+
 async function previewEvent(req, res) {
   try {
     const publicService = require('../services/public.service');
@@ -127,4 +136,5 @@ module.exports = {
   reopenRegistrations,
   cancelEvent,
   previewEvent,
+  getEventStats,
 };

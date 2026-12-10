@@ -4,10 +4,13 @@ const {
   landing_pages,
   form_fields,
   ticket_categories,
+  registrations,
   sequelize,
 } = require('../model/init-models');
-const { EVENT_STATUS, EVENT_MODE } = require('../common/constant');
+const { EVENT_STATUS, EVENT_MODE, REGISTRATION_STATUS } = require('../common/constant');
 const { generateUniqueSlug } = require('../utils/slug');
+const { loadCategoriesWithSeats } = require('./ticketCategory.service');
+const { computeTotalSeatsLeft } = require('../utils/registrationState');
 
 const DEFAULT_SYSTEM_FIELDS = [
   {
@@ -285,6 +288,192 @@ async function deleteEvent(req) {
   };
 }
 
+async function collectPublishMissing(event) {
+  const missing = [];
+
+  if (!event.name?.trim()) missing.push('name');
+  if (!event.start_date) missing.push('start_date');
+  if (!event.start_time) missing.push('start_time');
+  if (!event.end_time) missing.push('end_time');
+  if (!event.mode) missing.push('mode');
+
+  if (
+    (event.mode === EVENT_MODE.OFFLINE || event.mode === EVENT_MODE.HYBRID) &&
+    !event.venue?.trim()
+  ) {
+    missing.push('venue');
+  }
+
+  try {
+    validateEventDatesAndTimes(event.toJSON ? event.toJSON() : event);
+  } catch {
+    missing.push('event_schedule');
+  }
+
+  if (event.registration_start_at && event.registration_end_at) {
+    try {
+      validateEventDatesAndTimes({
+        registration_start_at: event.registration_start_at,
+        registration_end_at: event.registration_end_at,
+      });
+    } catch {
+      missing.push('registration_window');
+    }
+  }
+
+  const landing = await landing_pages.findOne({ where: { event_id: event.id } });
+  if (!landing?.heading?.trim()) missing.push('landing_page_heading');
+
+  const activeCategories = await ticket_categories.findAll({
+    where: { event_id: event.id, is_active: true },
+  });
+  if (!activeCategories.some((c) => c.quantity > 0)) {
+    missing.push('ticket_category');
+  }
+
+  const fieldCount = await form_fields.count({ where: { event_id: event.id } });
+  if (fieldCount < 1) missing.push('form_fields');
+
+  return missing;
+}
+
+async function publishEvent(req) {
+  const event = req.event;
+
+  if (event.status === EVENT_STATUS.PUBLISHED) {
+    const err = new Error('Event is already published');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const missing = await collectPublishMissing(event);
+  if (missing.length > 0) {
+    const err = new Error('Event is not ready to publish');
+    err.statusCode = 400;
+    err.missing = missing;
+    throw err;
+  }
+
+  await event.update({
+    status: EVENT_STATUS.PUBLISHED,
+    published_at: new Date(),
+  });
+  await event.reload();
+
+  return {
+    success: true,
+    message: 'Event published successfully',
+    data: serializeEvent(event),
+  };
+}
+
+async function unpublishEvent(req) {
+  const event = req.event;
+
+  if (event.status !== EVENT_STATUS.PUBLISHED && event.status !== EVENT_STATUS.CLOSED) {
+    const err = new Error('Only published events can be unpublished');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  await event.update({ status: EVENT_STATUS.UNPUBLISHED });
+  await event.reload();
+
+  return {
+    success: true,
+    message: 'Event unpublished successfully',
+    data: serializeEvent(event),
+  };
+}
+
+async function closeRegistrations(req) {
+  await req.event.update({ registrations_closed: true });
+  await req.event.reload();
+
+  return {
+    success: true,
+    message: 'Registrations closed successfully',
+    data: serializeEvent(req.event),
+  };
+}
+
+async function reopenRegistrations(req) {
+  await req.event.update({ registrations_closed: false });
+  await req.event.reload();
+
+  return {
+    success: true,
+    message: 'Registrations reopened successfully',
+    data: serializeEvent(req.event),
+  };
+}
+
+async function cancelEvent(req) {
+  if (req.event.status === EVENT_STATUS.CANCELLED) {
+    const err = new Error('Event is already cancelled');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  await req.event.update({ status: EVENT_STATUS.CANCELLED });
+  await req.event.reload();
+
+  return {
+    success: true,
+    message: 'Event cancelled successfully',
+    data: serializeEvent(req.event),
+  };
+}
+
+async function getEventStats(req) {
+  const event = req.event;
+
+  const total = await registrations.count({
+    where: {
+      event_id: event.id,
+      status: REGISTRATION_STATUS.CONFIRMED,
+    },
+  });
+
+  const perCategory = await loadCategoriesWithSeats(event.id);
+  const seatsRemaining = computeTotalSeatsLeft(event, perCategory, total);
+
+  const overTimeRows = await registrations.findAll({
+    attributes: [
+      [sequelize.fn('DATE', sequelize.col('createdAt')), 'date'],
+      [sequelize.fn('COUNT', sequelize.col('id')), 'count'],
+    ],
+    where: {
+      event_id: event.id,
+      status: REGISTRATION_STATUS.CONFIRMED,
+    },
+    group: [sequelize.fn('DATE', sequelize.col('createdAt'))],
+    order: [[sequelize.fn('DATE', sequelize.col('createdAt')), 'ASC']],
+    raw: true,
+  });
+
+  return {
+    success: true,
+    message: 'Event stats retrieved successfully',
+    data: {
+      total,
+      perCategory: perCategory.map(({ id, name, quantity, registered, remaining, is_active }) => ({
+        id,
+        name,
+        quantity,
+        registered,
+        remaining,
+        is_active,
+      })),
+      seatsRemaining,
+      overTime: overTimeRows.map((row) => ({
+        date: row.date,
+        count: Number(row.count),
+      })),
+    },
+  };
+}
+
 module.exports = {
   createEvent,
   updateEvent,
@@ -292,4 +481,10 @@ module.exports = {
   listEvents,
   getEventById,
   serializeEvent,
+  publishEvent,
+  unpublishEvent,
+  closeRegistrations,
+  reopenRegistrations,
+  cancelEvent,
+  getEventStats,
 };
