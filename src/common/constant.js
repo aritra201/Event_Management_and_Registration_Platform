@@ -49,7 +49,13 @@ const FIELD_TYPE = [
 const CHOICE_FIELD_TYPES = ['dropdown', 'radio', 'checkbox'];
 
 const FORM_FIELD_PRESETS = [
-  { label: 'Phone', field_key: 'phone', type: 'phone', placeholder: '10-digit mobile number' },
+  {
+    label: 'Phone',
+    field_key: 'phone',
+    type: 'phone',
+    placeholder: '10-digit mobile number',
+    validation: { with_country_code: true },
+  },
   { label: 'College', field_key: 'college', type: 'text', placeholder: 'College / university name' },
   { label: 'Course / Branch', field_key: 'course_branch', type: 'text' },
   { label: 'Year of study', field_key: 'year_of_study', type: 'dropdown', options: ['1st', '2nd', '3rd', '4th', 'Other'] },

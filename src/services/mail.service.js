@@ -4,6 +4,7 @@ const {
   registrationVerificationEmail,
   passwordResetEmail,
 } = require('../templates/email/authEmailTemplates');
+const { registrationConfirmationEmail } = require('../templates/email/eventEmailTemplates');
 
 let transporter;
 

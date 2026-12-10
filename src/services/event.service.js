@@ -1,5 +1,11 @@
 const { Op } = require('sequelize');
-const { events, landing_pages, form_fields, sequelize } = require('../model/init-models');
+const {
+  events,
+  landing_pages,
+  form_fields,
+  ticket_categories,
+  sequelize,
+} = require('../model/init-models');
 const { EVENT_STATUS, EVENT_MODE } = require('../common/constant');
 const { generateUniqueSlug } = require('../utils/slug');
 

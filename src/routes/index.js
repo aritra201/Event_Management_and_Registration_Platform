@@ -6,6 +6,7 @@ const organizationRoute = require('./organization.route');
 const uploadRoute = require('./upload.route');
 const eventRoute = require('./event.route');
 const formFieldRoute = require('./formField.route');
+const publicRoute = require('./public.route');
 
 router.use('/auth', authRoute);
 router.use('/user', userRoute);

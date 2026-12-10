@@ -148,6 +148,14 @@ router.delete(
   ticketCategoryController.deleteCategory
 );
 
+router.get('/:eventId/preview', ...eventIdChain, eventController.previewEvent);
+
+router.patch('/:eventId/publish', ...eventIdChain, eventController.publishEvent);
+router.patch('/:eventId/unpublish', ...eventIdChain, eventController.unpublishEvent);
+router.patch('/:eventId/close-registrations', ...eventIdChain, eventController.closeRegistrations);
+router.patch('/:eventId/reopen-registrations', ...eventIdChain, eventController.reopenRegistrations);
+router.patch('/:eventId/cancel', ...eventIdChain, eventController.cancelEvent);
+
 router.get('/:eventId', ...eventIdChain, eventController.getEventById);
 
 router.put(

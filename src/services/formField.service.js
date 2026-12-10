@@ -3,10 +3,14 @@ const { form_fields, sequelize } = require('../model/init-models');
 const { FORM_FIELD_PRESETS } = require('../common/constant');
 const { generateUniqueFieldKey } = require('../utils/fieldKey');
 const { validateChoiceFieldRules } = require('../model/dto/formField.dto');
+const {
+  phoneCountryCodeFieldKey,
+  phoneFieldUsesCountryCode,
+} = require('../model/dto/phone.dto');
 
 function serializeField(field) {
   const data = field.toJSON();
-  return {
+  const payload = {
     id: data.id,
     event_id: data.event_id,
     label: data.label,
@@ -21,6 +25,12 @@ function serializeField(field) {
     created_at: data.createdAt,
     updated_at: data.updatedAt,
   };
+
+  if (data.type === 'phone' && phoneFieldUsesCountryCode(data)) {
+    payload.country_code_field_key = phoneCountryCodeFieldKey(data.field_key);
+  }
+
+  return payload;
 }
 
 async function listFields(req) {

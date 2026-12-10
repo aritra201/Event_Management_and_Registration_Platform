@@ -30,4 +30,29 @@ function normalizeCountryCode(value) {
   return trimmed.startsWith('+') ? trimmed : `+${trimmed}`;
 }
 
-module.exports = { countryCodeRule, localPhoneRule, normalizeCountryCode };
+function phoneCountryCodeFieldKey(fieldKey) {
+  return `${fieldKey}_country_code`;
+}
+
+function isValidLocalPhone(value) {
+  return /^[0-9]{7,15}$/.test(value);
+}
+
+function isValidCountryCode(value) {
+  return /^\+\d{1,4}$/.test(value);
+}
+
+function phoneFieldUsesCountryCode(field) {
+  const validation = field.validation || {};
+  return validation.with_country_code !== false;
+}
+
+module.exports = {
+  countryCodeRule,
+  localPhoneRule,
+  normalizeCountryCode,
+  phoneCountryCodeFieldKey,
+  isValidLocalPhone,
+  isValidCountryCode,
+  phoneFieldUsesCountryCode,
+};

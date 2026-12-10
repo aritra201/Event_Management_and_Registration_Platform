@@ -33,16 +33,51 @@ async function buildCategoryPayload(category, registeredOverride) {
   };
 }
 
-async function listCategories(req) {
+async function loadCategoriesWithSeats(eventId) {
   const rows = await ticket_categories.findAll({
-    where: { event_id: req.event.id },
+    where: { event_id: eventId },
     order: [
       ['position', 'ASC'],
       ['id', 'ASC'],
     ],
   });
 
-  const data = await Promise.all(rows.map((row) => buildCategoryPayload(row)));
+  const countRows = await registrations.findAll({
+    attributes: [
+      'ticket_category_id',
+      [sequelize.fn('COUNT', sequelize.col('id')), 'registered'],
+    ],
+    where: {
+      event_id: eventId,
+      status: REGISTRATION_STATUS.CONFIRMED,
+    },
+    group: ['ticket_category_id'],
+    raw: true,
+  });
+
+  const registeredByCategory = new Map(
+    countRows.map((row) => [Number(row.ticket_category_id), Number(row.registered)])
+  );
+
+  return rows.map((row) => {
+    const data = row.toJSON();
+    const registered = registeredByCategory.get(Number(row.id)) || 0;
+    return {
+      id: data.id,
+      event_id: data.event_id,
+      name: data.name,
+      description: data.description,
+      quantity: data.quantity,
+      position: data.position,
+      is_active: data.is_active,
+      registered,
+      remaining: Math.max(0, data.quantity - registered),
+    };
+  });
+}
+
+async function listCategories(req) {
+  const data = await loadCategoriesWithSeats(req.event.id);
 
   return {
     success: true,

@@ -241,6 +241,8 @@ async function reorderSections(req) {
 }
 
 module.exports = {
+  getLandingPageForEvent,
+  serializeLandingPage,
   getLandingPage,
   updateLandingPage,
   addSection,
