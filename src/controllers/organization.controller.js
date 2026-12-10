@@ -28,4 +28,25 @@ async function updateMe(req, res) {
   }
 }
 
-module.exports = { getMe, updateMe };
+async function setupOrganization(req, res) {
+  try {
+    const result = await organizationService.setupOrganization(req);
+    return success.created(res, result.message, result.data);
+  } catch (err) {
+    if (err.statusCode === 400) {
+      return error.badRequest(res, err.message);
+    }
+    if (err.statusCode === 403) {
+      return error.forbidden(res, err.message);
+    }
+    if (err.statusCode === 404) {
+      return error.notFound(res, err.message);
+    }
+    if (err.statusCode === 409) {
+      return error.conflict(res, err.message);
+    }
+    return error.internal(res, 'Failed to create organization', err);
+  }
+}
+
+module.exports = { getMe, updateMe, setupOrganization };

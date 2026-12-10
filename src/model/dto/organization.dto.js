@@ -25,4 +25,22 @@ const updateOrganizationValidation = [
     .withMessage('Logo URL must be valid'),
 ];
 
-module.exports = { updateOrganizationValidation };
+const setupOrganizationValidation = [
+  body('name')
+    .trim()
+    .notEmpty()
+    .withMessage('Organization name is required')
+    .isLength({ min: 2, max: 255 })
+    .withMessage('Organization name must be between 2 and 255 characters'),
+
+  countryCodeRule('country_code', { required: true }),
+  localPhoneRule('phone', { required: true }),
+
+  body('description')
+    .optional({ values: 'falsy' })
+    .trim()
+    .isLength({ max: 2000 })
+    .withMessage('Description must be at most 2000 characters'),
+];
+
+module.exports = { updateOrganizationValidation, setupOrganizationValidation };

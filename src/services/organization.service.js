@@ -1,4 +1,5 @@
-const { users } = require('../model/init-models');
+const { users, organizations } = require('../model/init-models');
+const constants = require('../common/constant');
 const { normalizeCountryCode } = require('../model/dto/phone.dto');
 
 function buildProfileData(org, user) {
@@ -89,4 +90,59 @@ async function updateMe(req) {
   };
 }
 
-module.exports = { getMe, updateMe };
+async function setupOrganization(req) {
+  const userId = req.user?.userId;
+  const user = await users.findByPk(userId);
+  if (!user) {
+    const err = new Error('User not found');
+    err.statusCode = 404;
+    throw err;
+  }
+
+  if (user.role_id !== constants.ROLE.ORG) {
+    const err = new Error('Only organization accounts can create an organization profile');
+    err.statusCode = 403;
+    throw err;
+  }
+
+  const existingOrg = await organizations.findOne({ where: { user_id: userId } });
+  if (existingOrg) {
+    const err = new Error('Organization already exists for this account');
+    err.statusCode = 409;
+    throw err;
+  }
+
+  const {
+    name,
+    description,
+    country_code: countryCode,
+    phone,
+  } = req.body;
+
+  const normalizedCountryCode = normalizeCountryCode(countryCode);
+  const trimmedPhone = String(phone).trim();
+
+  const org = await organizations.create({
+    user_id: userId,
+    name: name.trim(),
+    description: description?.trim() || null,
+    country_code: normalizedCountryCode,
+    phone: trimmedPhone,
+    logo_url: null,
+    status: constants.ORG_STATUS.ACTIVE,
+  });
+
+  await user.update({
+    country_code: normalizedCountryCode,
+    phone: trimmedPhone,
+  });
+  await user.reload();
+
+  return {
+    success: true,
+    message: 'Organization created successfully',
+    data: buildProfileData(org, user),
+  };
+}
+
+module.exports = { getMe, updateMe, setupOrganization };

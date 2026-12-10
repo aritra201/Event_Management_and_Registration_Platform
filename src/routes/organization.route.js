@@ -9,6 +9,14 @@ const router = Router();
 
 const orgAuth = [authMiddleware, loadOrganization];
 
+router.post(
+  '/setup',
+  authMiddleware,
+  organizationDto.setupOrganizationValidation,
+  validateRequest,
+  organizationController.setupOrganization
+);
+
 router.get('/me', ...orgAuth, organizationController.getMe);
 router.put(
   '/me',
