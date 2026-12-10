@@ -218,6 +218,7 @@ async function deleteCategory(req) {
 }
 
 module.exports = {
+  loadCategoriesWithSeats,
   listCategories,
   createCategory,
   updateCategory,
