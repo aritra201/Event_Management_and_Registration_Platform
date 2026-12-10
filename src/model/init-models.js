@@ -9,6 +9,8 @@ const eventSchema = require('./schema/events.js');
 const landingPageSchema = require('./schema/landing_pages.js');
 const formFieldSchema = require('./schema/form_fields.js');
 const landingSectionSchema = require('./schema/landing_sections.js');
+const ticketCategorySchema = require('./schema/ticket_categories.js');
+const registrationSchema = require('./schema/registrations.js');
 
 // Initialize all models
 const users = userSchema(sequelize, DataTypes);
@@ -19,6 +21,8 @@ const events = eventSchema(sequelize, DataTypes);
 const landing_pages = landingPageSchema(sequelize, DataTypes);
 const form_fields = formFieldSchema(sequelize, DataTypes);
 const landing_sections = landingSectionSchema(sequelize, DataTypes);
+const ticket_categories = ticketCategorySchema(sequelize, DataTypes);
+const registrations = registrationSchema(sequelize, DataTypes);
 
 registration_otps.belongsTo(users, { foreignKey: 'user_id', as: 'user' });
 users.hasMany(registration_otps, { foreignKey: 'user_id', as: 'registration_otps' });
@@ -40,6 +44,15 @@ form_fields.belongsTo(events, { foreignKey: 'event_id', as: 'event' });
 landing_pages.hasMany(landing_sections, { foreignKey: 'landing_page_id', as: 'sections' });
 landing_sections.belongsTo(landing_pages, { foreignKey: 'landing_page_id', as: 'landing_page' });
 
+events.hasMany(ticket_categories, { foreignKey: 'event_id', as: 'ticket_categories' });
+ticket_categories.belongsTo(events, { foreignKey: 'event_id', as: 'event' });
+
+events.hasMany(registrations, { foreignKey: 'event_id', as: 'registrations' });
+registrations.belongsTo(events, { foreignKey: 'event_id', as: 'event' });
+
+ticket_categories.hasMany(registrations, { foreignKey: 'ticket_category_id', as: 'registrations' });
+registrations.belongsTo(ticket_categories, { foreignKey: 'ticket_category_id', as: 'ticket_category' });
+
 module.exports = {
   users,
   refresh_tokens,
@@ -49,5 +62,7 @@ module.exports = {
   landing_pages,
   form_fields,
   landing_sections,
+  ticket_categories,
+  registrations,
   sequelize,
 };

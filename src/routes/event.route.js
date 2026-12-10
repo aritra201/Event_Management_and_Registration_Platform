@@ -2,9 +2,11 @@ const { Router } = require('express');
 const eventController = require('../controllers/event.controller');
 const landingPageController = require('../controllers/landingPage.controller');
 const formFieldController = require('../controllers/formField.controller');
+const ticketCategoryController = require('../controllers/ticketCategory.controller');
 const eventDto = require('../model/dto/event.dto');
 const landingPageDto = require('../model/dto/landingPage.dto');
 const formFieldDto = require('../model/dto/formField.dto');
+const ticketCategoryDto = require('../model/dto/ticketCategory.dto');
 const { authMiddleware } = require('../middlewares/authMiddleware');
 const { loadOrganization } = require('../middlewares/loadOrganization');
 const { ownsEvent } = require('../middlewares/ownsEvent');
@@ -113,6 +115,37 @@ router.delete(
   formFieldDto.fieldIdParamValidation,
   validateRequest,
   formFieldController.deleteField
+);
+
+router.get(
+  '/:eventId/ticket-categories',
+  ...eventIdChain,
+  ticketCategoryController.listCategories
+);
+
+router.post(
+  '/:eventId/ticket-categories',
+  ...eventIdChain,
+  ticketCategoryDto.createTicketCategoryValidation,
+  validateRequest,
+  ticketCategoryController.createCategory
+);
+
+router.put(
+  '/:eventId/ticket-categories/:categoryId',
+  ...eventIdChain,
+  ticketCategoryDto.categoryIdParamValidation,
+  ticketCategoryDto.updateTicketCategoryValidation,
+  validateRequest,
+  ticketCategoryController.updateCategory
+);
+
+router.delete(
+  '/:eventId/ticket-categories/:categoryId',
+  ...eventIdChain,
+  ticketCategoryDto.categoryIdParamValidation,
+  validateRequest,
+  ticketCategoryController.deleteCategory
 );
 
 router.get('/:eventId', ...eventIdChain, eventController.getEventById);

@@ -65,6 +65,8 @@ const FORM_FIELD_PRESETS = [
   { label: 'Address', field_key: 'address', type: 'textarea' },
 ];
 
+const REGISTRATION_STATUS = { CONFIRMED: 'confirmed', CANCELLED: 'cancelled' };
+
 const OTP_PURPOSE = {
   REGISTRATION: 'registration',
   PASSWORD_RESET: 'password_reset',
@@ -85,6 +87,7 @@ module.exports = {
   FIELD_TYPE,
   CHOICE_FIELD_TYPES,
   FORM_FIELD_PRESETS,
+  REGISTRATION_STATUS,
   OTP_PURPOSE,
   REGISTRATION_OTP_EXPIRY_MINUTES,
   REGISTRATION_OTP_MAX_ATTEMPTS,
