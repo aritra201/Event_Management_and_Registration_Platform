@@ -1,5 +1,6 @@
 const publicService = require('../services/public.service');
 const registrationService = require('../services/registration.service');
+const ticketService = require('../services/ticket.service');
 const { success, error } = require('../utils/responseBuilder');
 
 function handleError(res, err, fallback) {
@@ -37,8 +38,24 @@ async function getRegistration(req, res) {
   }
 }
 
+async function downloadTicket(req, res) {
+  try {
+    const format = req.query.format || 'pdf';
+    const { buffer, contentType, filename } = await ticketService.renderTicket(
+      req.params.registrationCode,
+      format
+    );
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    return res.status(200).send(buffer);
+  } catch (err) {
+    return handleError(res, err, 'Failed to generate ticket');
+  }
+}
+
 module.exports = {
   getPublicEvent,
   register,
   getRegistration,
+  downloadTicket,
 };

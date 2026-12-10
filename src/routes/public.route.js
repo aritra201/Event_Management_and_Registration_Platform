@@ -27,4 +27,12 @@ router.get(
   publicController.getRegistration
 );
 
+router.get(
+  '/registrations/:registrationCode/ticket',
+  publicDto.registrationCodeParamValidation,
+  publicDto.ticketFormatQueryValidation,
+  validateRequest,
+  publicController.downloadTicket
+);
+
 module.exports = router;

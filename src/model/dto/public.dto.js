@@ -1,4 +1,4 @@
-const { body, param } = require('express-validator');
+const { body, param, query } = require('express-validator');
 
 const slugParamValidation = [
   param('slug')
@@ -19,8 +19,17 @@ const registrationCodeParamValidation = [
     .withMessage('Invalid registration code'),
 ];
 
+const ticketFormatQueryValidation = [
+  query('format')
+    .optional()
+    .trim()
+    .isIn(['pdf', 'png'])
+    .withMessage('format must be pdf or png'),
+];
+
 module.exports = {
   slugParamValidation,
   publicRegisterValidation,
   registrationCodeParamValidation,
+  ticketFormatQueryValidation,
 };
