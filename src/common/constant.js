@@ -33,6 +33,38 @@ const SECTION_TYPE = [
 
 const LANDING_TEMPLATES = ['classic', 'modern'];
 
+const FIELD_TYPE = [
+  'text',
+  'textarea',
+  'email',
+  'phone',
+  'number',
+  'dropdown',
+  'radio',
+  'checkbox',
+  'date',
+  'file',
+];
+
+const CHOICE_FIELD_TYPES = ['dropdown', 'radio', 'checkbox'];
+
+const FORM_FIELD_PRESETS = [
+  { label: 'Phone', field_key: 'phone', type: 'phone', placeholder: '10-digit mobile number' },
+  { label: 'College', field_key: 'college', type: 'text', placeholder: 'College / university name' },
+  { label: 'Course / Branch', field_key: 'course_branch', type: 'text' },
+  { label: 'Year of study', field_key: 'year_of_study', type: 'dropdown', options: ['1st', '2nd', '3rd', '4th', 'Other'] },
+  { label: 'Company', field_key: 'company', type: 'text' },
+  { label: 'Designation', field_key: 'designation', type: 'text' },
+  { label: 'Age', field_key: 'age', type: 'number', validation: { min: 16, max: 99 } },
+  {
+    label: 'Gender',
+    field_key: 'gender',
+    type: 'radio',
+    options: ['Male', 'Female', 'Other', 'Prefer not to say'],
+  },
+  { label: 'Address', field_key: 'address', type: 'textarea' },
+];
+
 const OTP_PURPOSE = {
   REGISTRATION: 'registration',
   PASSWORD_RESET: 'password_reset',
@@ -50,6 +82,9 @@ module.exports = {
   EVENT_MODE,
   SECTION_TYPE,
   LANDING_TEMPLATES,
+  FIELD_TYPE,
+  CHOICE_FIELD_TYPES,
+  FORM_FIELD_PRESETS,
   OTP_PURPOSE,
   REGISTRATION_OTP_EXPIRY_MINUTES,
   REGISTRATION_OTP_MAX_ATTEMPTS,

@@ -1,8 +1,10 @@
 const { Router } = require('express');
 const eventController = require('../controllers/event.controller');
 const landingPageController = require('../controllers/landingPage.controller');
+const formFieldController = require('../controllers/formField.controller');
 const eventDto = require('../model/dto/event.dto');
 const landingPageDto = require('../model/dto/landingPage.dto');
+const formFieldDto = require('../model/dto/formField.dto');
 const { authMiddleware } = require('../middlewares/authMiddleware');
 const { loadOrganization } = require('../middlewares/loadOrganization');
 const { ownsEvent } = require('../middlewares/ownsEvent');
@@ -43,6 +45,74 @@ router.put(
   landingPageDto.updateLandingPageValidation,
   validateRequest,
   landingPageController.updateLandingPage
+);
+
+router.post(
+  '/:eventId/landing-page/sections',
+  ...eventIdChain,
+  landingPageDto.createSectionValidation,
+  validateRequest,
+  landingPageController.addSection
+);
+
+router.put(
+  '/:eventId/landing-page/sections/reorder',
+  ...eventIdChain,
+  landingPageDto.reorderSectionsValidation,
+  validateRequest,
+  landingPageController.reorderSections
+);
+
+router.put(
+  '/:eventId/landing-page/sections/:sectionId',
+  ...eventIdChain,
+  landingPageDto.sectionIdParamValidation,
+  landingPageDto.updateSectionValidation,
+  validateRequest,
+  landingPageController.updateSection
+);
+
+router.delete(
+  '/:eventId/landing-page/sections/:sectionId',
+  ...eventIdChain,
+  landingPageDto.sectionIdParamValidation,
+  validateRequest,
+  landingPageController.deleteSection
+);
+
+router.get('/:eventId/form-fields', ...eventIdChain, formFieldController.listFields);
+
+router.post(
+  '/:eventId/form-fields',
+  ...eventIdChain,
+  formFieldDto.createFormFieldValidation,
+  validateRequest,
+  formFieldController.createField
+);
+
+router.put(
+  '/:eventId/form-fields/reorder',
+  ...eventIdChain,
+  formFieldDto.reorderFormFieldsValidation,
+  validateRequest,
+  formFieldController.reorderFields
+);
+
+router.put(
+  '/:eventId/form-fields/:fieldId',
+  ...eventIdChain,
+  formFieldDto.fieldIdParamValidation,
+  formFieldDto.updateFormFieldValidation,
+  validateRequest,
+  formFieldController.updateField
+);
+
+router.delete(
+  '/:eventId/form-fields/:fieldId',
+  ...eventIdChain,
+  formFieldDto.fieldIdParamValidation,
+  validateRequest,
+  formFieldController.deleteField
 );
 
 router.get('/:eventId', ...eventIdChain, eventController.getEventById);
