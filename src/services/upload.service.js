@@ -41,4 +41,39 @@ async function uploadImageFile(file, options = {}) {
   };
 }
 
-module.exports = { uploadImageFile };
+
+function uploadBuffer(buffer, opts) {
+  const cloudinary = ensureCloudinaryConfigured();
+  const { folder, publicId, resourceType = 'image', format } = opts;
+
+  return new Promise((resolve, reject) => {
+    const options = {
+      folder,
+      public_id: publicId,
+      overwrite: true,
+      resource_type: resourceType,
+    };
+    if (format) options.format = format;
+
+    const stream = cloudinary.uploader.upload_stream(options, (error, result) => {
+      if (error) {
+        reject(error);
+        return;
+      }
+      resolve(result);
+    });
+
+    Readable.from(buffer).pipe(stream);
+  });
+}
+
+async function uploadTicketAsset(buffer, opts) {
+  const result = await uploadBuffer(buffer, opts);
+  return {
+    url: result.secure_url,
+    publicId: result.public_id,
+    format: result.format,
+  };
+}
+
+module.exports = { uploadImageFile, uploadTicketAsset };

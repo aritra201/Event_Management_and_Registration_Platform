@@ -41,12 +41,19 @@ async function getRegistration(req, res) {
 async function downloadTicket(req, res) {
   try {
     const format = req.query.format || 'pdf';
-    const { buffer, contentType, filename } = await ticketService.renderTicket(
+    const { buffer, contentType, filename, redirectUrl } = await ticketService.renderTicket(
       req.params.registrationCode,
       format
     );
+
+    if (req.query.redirect === '1' && redirectUrl) {
+      return res.redirect(302, redirectUrl);
+    }
+
+    const disposition =
+      req.query.disposition === 'inline' ? 'inline' : 'attachment';
     res.setHeader('Content-Type', contentType);
-    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.setHeader('Content-Disposition', `${disposition}; filename="${filename}"`);
     return res.status(200).send(buffer);
   } catch (err) {
     return handleError(res, err, 'Failed to generate ticket');

@@ -12,6 +12,7 @@ const { generateUniqueRegistrationCode } = require('../utils/registrationCode');
 const { getRegistrationState, computeTotalSeatsLeft } = require('../utils/registrationState');
 const { loadCategoriesWithSeats } = require('./ticketCategory.service');
 const { sendRegistrationConfirmationEmailSafely } = require('./mail.service');
+const { provisionCloudinaryTickets } = require('./registrationTicket.service');
 
 function httpError(statusCode, message) {
   const err = new Error(message);
@@ -155,6 +156,20 @@ async function registerForPublicEvent(slug, { ticket_category_id: ticketCategory
 
   const category = await ticket_categories.findByPk(registration.ticket_category_id);
 
+  let ticketUrls = {
+    ticket_png_url: registration.ticket_png_url ?? null,
+    ticket_pdf_url: registration.ticket_pdf_url ?? null,
+  };
+  try {
+    const uploaded = await provisionCloudinaryTickets(registration.registration_code);
+    if (uploaded) {
+      ticketUrls = uploaded;
+      await registration.reload();
+    }
+  } catch (ticketErr) {
+    console.error('[ticket] Cloudinary ticket upload failed', ticketErr);
+  }
+
   sendRegistrationConfirmationEmailSafely({
     to: email,
     fullName,
@@ -194,6 +209,8 @@ async function registerForPublicEvent(slug, { ticket_category_id: ticketCategory
         id: category?.id,
         name: category?.name,
       },
+      ticket_png_url: ticketUrls.ticket_png_url,
+      ticket_pdf_url: ticketUrls.ticket_pdf_url,
     },
   };
 }
@@ -244,6 +261,8 @@ async function getRegistrationConfirmation(code) {
       created_at: data.createdAt,
       event: data.event,
       ticket_category: data.ticket_category,
+      ticket_png_url: data.ticket_png_url ?? null,
+      ticket_pdf_url: data.ticket_pdf_url ?? null,
     },
   };
 }

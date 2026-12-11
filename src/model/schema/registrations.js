@@ -52,6 +52,14 @@ module.exports = function (sequelize, DataTypes) {
         type: DataTypes.DATE,
         allowNull: true,
       },
+      ticket_png_url: {
+        type: DataTypes.STRING(512),
+        allowNull: true,
+      },
+      ticket_pdf_url: {
+        type: DataTypes.STRING(512),
+        allowNull: true,
+      },
     },
     {
       sequelize,

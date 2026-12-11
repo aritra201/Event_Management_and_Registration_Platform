@@ -1,5 +1,6 @@
 const QRCode = require('qrcode');
 const PDFDocument = require('pdfkit');
+const axios = require('axios');
 const {
   registrations,
   events,
@@ -20,6 +21,14 @@ function buildQrPayload(slug, registrationCode) {
     return `${base}/event/${slug}/confirmation/${registrationCode}`;
   }
   return registrationCode;
+}
+
+function escapeXml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }
 
 async function loadTicketData(registrationCode) {
@@ -117,11 +126,78 @@ async function generateTicketPng(ticket) {
   });
 }
 
+/** Full ticket card PNG (SVG rasterized by Cloudinary on upload). */
+async function generateTicketPngCard(ticket) {
+  const qrDataUrl = await QRCode.toDataURL(ticket.qrPayload, {
+    width: 280,
+    margin: 1,
+    errorCorrectionLevel: 'M',
+  });
+
+  const lines = [
+    ticket.eventName,
+    ticket.fullName,
+    `Ticket: ${ticket.ticketCategory}`,
+    `ID: ${ticket.registrationCode}`,
+  ];
+  if (ticket.dateLine) lines.push(`Date: ${ticket.dateLine}`);
+  if (ticket.timeLine) lines.push(`Time: ${ticket.timeLine}`);
+  if (ticket.location) lines.push(`Location: ${ticket.location}`);
+
+  const textNodes = lines
+    .map((line, i) => {
+      const y = 72 + i * 22;
+      return `<text x="200" y="${y}" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#111827">${escapeXml(line)}</text>`;
+    })
+    .join('');
+
+  const svg = `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="400" height="560" viewBox="0 0 400 560">
+  <rect width="400" height="560" rx="16" fill="#ffffff" stroke="#e2e8f0" stroke-width="2"/>
+  <text x="200" y="40" text-anchor="middle" font-family="Arial, sans-serif" font-size="20" font-weight="bold" fill="#312e81">Event Ticket</text>
+  ${textNodes}
+  <image x="60" y="260" width="280" height="280" xlink:href="${qrDataUrl}" />
+  <text x="200" y="545" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#64748b">Scan to open your ticket</text>
+</svg>`;
+
+  return Buffer.from(svg, 'utf8');
+}
+
+async function fetchStoredTicketBuffer(url) {
+  const res = await axios.get(url, { responseType: 'arraybuffer' });
+  return Buffer.from(res.data);
+}
+
 async function renderTicket(registrationCode, format = 'pdf') {
+  const row = await registrations.findOne({
+    where: { registration_code: registrationCode },
+    attributes: ['ticket_png_url', 'ticket_pdf_url'],
+  });
+
+  if (format === 'png' && row?.ticket_png_url) {
+    const buffer = await fetchStoredTicketBuffer(row.ticket_png_url);
+    return {
+      buffer,
+      contentType: 'image/png',
+      filename: `${registrationCode}.png`,
+      redirectUrl: row.ticket_png_url,
+    };
+  }
+
+  if (format !== 'png' && row?.ticket_pdf_url) {
+    const buffer = await fetchStoredTicketBuffer(row.ticket_pdf_url);
+    return {
+      buffer,
+      contentType: 'application/pdf',
+      filename: `${registrationCode}.pdf`,
+      redirectUrl: row.ticket_pdf_url,
+    };
+  }
+
   const ticket = await loadTicketData(registrationCode);
 
   if (format === 'png') {
-    const buffer = await generateTicketPng(ticket);
+    const buffer = await generateTicketPngCard(ticket);
     return {
       buffer,
       contentType: 'image/png',
@@ -137,4 +213,10 @@ async function renderTicket(registrationCode, format = 'pdf') {
   };
 }
 
-module.exports = { renderTicket, loadTicketData };
+module.exports = {
+  renderTicket,
+  loadTicketData,
+  generateTicketPdf,
+  generateTicketPngCard,
+  buildQrPayload,
+};

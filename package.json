@@ -7,7 +7,9 @@
     "start": "node src/index.js",
     "dev": "nodemon src/index.js",
     "test": "echo \"Error: no test specified\" && exit 1",
-    "seed:admin": "node scripts/seed-admin.js"
+    "seed:admin": "node scripts/seed-admin.js",
+    "db:ticket-urls": "node scripts/add-registration-ticket-urls.js",
+    "backfill:tickets": "node scripts/backfill-registration-tickets.js"
   },
   "keywords": [],
   "author": "",
