@@ -92,9 +92,31 @@ async function sendAuthEmailSafely(sendFn) {
   return { sent: true };
 }
 
+async function sendRegistrationConfirmationEmailSafely(payload) {
+  const { to, ...templateData } = payload;
+  if (!isMailConfigured()) {
+    if (node_env !== 'production') {
+      console.warn(
+        '[mail] SMTP not configured — registration confirmation not sent (dev only).',
+      );
+    }
+    return { sent: false, skipped: true };
+  }
+
+  try {
+    const template = registrationConfirmationEmail(templateData);
+    await sendMail({ to, ...template });
+    return { sent: true };
+  } catch (err) {
+    console.error('[mail] registration confirmation failed', err);
+    return { sent: false, error: err };
+  }
+}
+
 module.exports = {
   isMailConfigured,
   sendRegistrationVerificationEmail,
   sendPasswordResetEmail,
   sendAuthEmailSafely,
+  sendRegistrationConfirmationEmailSafely,
 };
